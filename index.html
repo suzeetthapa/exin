@@ -1,0 +1,925 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Expense & Income Tracker</title>
+
+  <!-- Manrope -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#f7f7fb; --card:#fff; --text:#0f172a; --muted:#64748b;
+      --border:#e5e7eb; --shadow:0 12px 30px rgba(15,23,42,.10); --radius:16px;
+      --green:#16a34a; --red:#dc2626; --blue:#2563eb;
+      --primary:#0f172a;
+      --soft:#f1f5f9;
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      font-family:"Manrope",system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background:var(--bg);
+      color:var(--text);
+    }
+
+    /* ---------- AUTH VIEW ---------- */
+    #authView{
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:22px;
+      background:
+        radial-gradient(900px 500px at 20% 10%, #e0f2fe, transparent 60%),
+        radial-gradient(900px 500px at 80% 20%, #ede9fe, transparent 60%),
+        radial-gradient(900px 500px at 50% 90%, #dcfce7, transparent 60%),
+        var(--bg);
+    }
+
+    .authShell{
+      width:min(980px, 100%);
+      display:grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap:16px;
+      align-items:stretch;
+    }
+    @media (max-width: 860px){
+      .authShell{ grid-template-columns: 1fr; }
+    }
+
+    .authHero{
+      background: rgba(255,255,255,.72);
+      border:1px solid var(--border);
+      border-radius:22px;
+      box-shadow: var(--shadow);
+      padding:22px;
+      position:relative;
+      overflow:hidden;
+    }
+    .authHero::before{
+      content:"";
+      position:absolute; inset:-80px;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(37,99,235,.18), transparent 45%),
+        radial-gradient(circle at 70% 40%, rgba(34,197,94,.16), transparent 45%),
+        radial-gradient(circle at 50% 80%, rgba(124,58,237,.14), transparent 45%);
+      filter: blur(12px);
+      z-index:0;
+    }
+    .authHeroInner{ position:relative; z-index:1; }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      font-weight:900;
+      letter-spacing:.2px;
+      font-size:16px;
+    }
+    .logoDot{
+      width:34px; height:34px;
+      border-radius:12px;
+      background: #0f172a;
+      display:grid; place-items:center;
+      color:#fff;
+      font-weight:900;
+    }
+    .heroTitle{
+      margin:14px 0 8px;
+      font-size:26px;
+      font-weight:900;
+      letter-spacing:-.2px;
+      line-height:1.1;
+    }
+    .heroSub{
+      margin:0;
+      color:var(--muted);
+      font-weight:700;
+      line-height:1.5;
+      max-width:52ch;
+    }
+    .heroList{
+      margin:16px 0 0;
+      padding:0;
+      list-style:none;
+      display:grid;
+      gap:10px;
+      color:var(--text);
+      font-weight:800;
+    }
+    .heroList li{
+      display:flex;
+      gap:10px;
+      align-items:flex-start;
+      background: rgba(255,255,255,.70);
+      border:1px solid var(--border);
+      border-radius:16px;
+      padding:12px;
+    }
+    .check{
+      flex:0 0 auto;
+      width:22px; height:22px;
+      border-radius:7px;
+      background: rgba(34,197,94,.15);
+      border:1px solid rgba(34,197,94,.35);
+      display:grid; place-items:center;
+      color:#166534;
+      font-weight:900;
+      margin-top:1px;
+    }
+    .mutedSmall{ color:var(--muted); font-weight:700; font-size:13px; margin-top:10px; }
+
+    .authCard{
+      background:#fff;
+      border:1px solid var(--border);
+      border-radius:22px;
+      box-shadow: var(--shadow);
+      padding:18px;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+    }
+
+    .authTop{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+    .pill{
+      font-size:12px;
+      color:var(--muted);
+      background:var(--soft);
+      border:1px solid var(--border);
+      border-radius:999px;
+      padding:8px 10px;
+      font-weight:800;
+      white-space:nowrap;
+    }
+
+    .authTabs{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--soft);
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:4px;
+      gap:4px;
+    }
+    .authTabBtn{
+      border:0;
+      background: transparent;
+      padding:10px 12px;
+      border-radius:12px;
+      font-family:inherit;
+      font-weight:900;
+      cursor:pointer;
+      color:var(--muted);
+    }
+    .authTabBtn.active{
+      background:#fff;
+      border:1px solid var(--border);
+      color:var(--text);
+      box-shadow: 0 6px 16px rgba(15,23,42,.06);
+    }
+
+    .authForm{
+      display:grid;
+      gap:10px;
+    }
+    .field label{
+      display:block;
+      font-size:12px;
+      color:var(--muted);
+      font-weight:900;
+      margin-bottom:6px;
+      text-transform:uppercase;
+      letter-spacing:.2px;
+    }
+    .input{
+      width:100%;
+      padding:12px 12px;
+      border-radius:14px;
+      border:1px solid var(--border);
+      background:#fff;
+      font-family:inherit;
+      font-size:14px;
+      outline:none;
+    }
+    .input:focus{
+      border-color: rgba(15,23,42,.45);
+      box-shadow: 0 0 0 4px rgba(15,23,42,.08);
+    }
+
+    .passWrap{ position:relative; }
+    .passToggle{
+      position:absolute;
+      right:8px;
+      top:50%;
+      transform: translateY(-50%);
+      border:1px solid var(--border);
+      background: var(--soft);
+      border-radius:12px;
+      padding:8px 10px;
+      cursor:pointer;
+      font-weight:900;
+      font-family:inherit;
+      color:var(--text);
+      font-size:12px;
+    }
+
+    .authPrimary{
+      width:100%;
+      padding:12px 12px;
+      border-radius:14px;
+      border:1px solid #cbd5e1;
+      background: var(--primary);
+      color:#fff;
+      font-weight:900;
+      cursor:pointer;
+      font-family:inherit;
+      font-size:14px;
+    }
+    .authPrimary:hover{ opacity:.93; }
+    .authPrimary:disabled{ opacity:.65; cursor:not-allowed; }
+
+    .authFooterRow{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:2px;
+    }
+    .linkBtn{
+      border:0;
+      background:transparent;
+      cursor:pointer;
+      padding:0;
+      color: var(--blue);
+      font-weight:900;
+      font-family:inherit;
+      font-size:13px;
+    }
+    .authMsg{
+      display:none;
+      font-size:13px;
+      font-weight:800;
+      border-radius:14px;
+      padding:10px 12px;
+      border:1px solid var(--border);
+      background: #fff;
+    }
+    .authMsg.error{ color: var(--red); border-color: rgba(220,38,38,.25); background: rgba(220,38,38,.06); }
+    .authMsg.ok{ color: var(--green); border-color: rgba(22,163,74,.25); background: rgba(22,163,74,.06); }
+
+    /* ---------- APP VIEW ---------- */
+    #appView{ display:none; }
+
+    .wrap{
+      max-width:1100px;
+      margin:0 auto;
+      padding:22px;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+    }
+    @media (max-width:520px){ .wrap{ padding:14px; } }
+
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+    h1.appTitle{
+      font-size:18px;
+      margin:0;
+      font-weight:800;
+      letter-spacing:.2px;
+    }
+    .badge{
+      font-size:12px;
+      color:var(--muted);
+      background:#fff;
+      border:1px solid var(--border);
+      border-radius:999px;
+      padding:8px 10px;
+      white-space:nowrap;
+      font-weight:800;
+    }
+    .btnSmall{
+      padding:8px 10px;
+      border-radius:12px;
+      border:1px solid var(--border);
+      background:#fff;
+      cursor:pointer;
+      font-weight:900;
+      font-family:inherit;
+      color: var(--text);
+    }
+    .btnSmall:hover{ background:#f8fafc; }
+
+    .grid{ display:grid; grid-template-columns:1.2fr .8fr; gap:14px; }
+    @media (max-width:900px){ .grid{ grid-template-columns:1fr; } }
+
+    .card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow: var(--shadow);
+      padding:14px;
+    }
+    .card h2{
+      margin:0 0 10px;
+      font-size:13px;
+      color:var(--muted);
+      font-weight:900;
+      letter-spacing:.2px;
+      text-transform:uppercase;
+    }
+
+    .stats{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+    @media (max-width:520px){ .stats{ grid-template-columns:1fr; } }
+
+    .stat{ border:1px solid var(--border); border-radius:14px; padding:12px; background:#fff; }
+    .stat .label{ font-size:12px; color:var(--muted); font-weight:900; }
+    .stat .value{ margin-top:6px; font-size:20px; font-weight:900; word-break:break-word; }
+    .value.green{ color:var(--green); } .value.red{ color:var(--red); } .value.blue{ color:var(--blue); }
+
+    .chartWrap{
+      margin-top:12px;
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:10px;
+      height: clamp(210px, 26vw, 320px);
+    }
+    .chartWrap canvas{ width:100% !important; height:100% !important; display:block; }
+
+    /* ✅ IMPORTANT FIX:
+       Previously you had: #appView input, #appView select, #appView button { background:#fff }
+       That overrode .btnPrimary and .tab.active → white background + white text.
+       Now we style inputs/select only, and buttons have their own classes. */
+    #appView form{
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap:10px;
+      align-items:end;
+    }
+    @media (max-width:420px){
+      #appView form{ grid-template-columns: 1fr; }
+    }
+    #appView label{
+      display:block;
+      font-size:12px;
+      color:var(--muted);
+      font-weight:900;
+      margin-bottom:6px;
+    }
+    #appView input, #appView select{
+      width:100%;
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px solid var(--border);
+      background:#fff;
+      font-family:inherit;
+      font-size:14px;
+      outline:none;
+      color: var(--text);
+    }
+    #appView input::placeholder{ color:#94a3b8; }
+    #appView select{
+      padding-right:40px;
+      white-space:nowrap;
+      text-overflow:ellipsis;
+      overflow:hidden;
+      appearance:none;
+      background-image:
+        linear-gradient(45deg,transparent 50%,#0f172a 50%),
+        linear-gradient(135deg,#0f172a 50%,transparent 50%);
+      background-position: calc(100% - 18px) 55%, calc(100% - 12px) 55%;
+      background-size:6px 6px,6px 6px;
+      background-repeat:no-repeat;
+    }
+
+    /* Buttons (app) */
+    .btnPrimary{
+      width:100%;
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px solid #cbd5e1;
+      background:#0f172a;
+      color:#fff;
+      font-family:inherit;
+      font-size:14px;
+      font-weight:900;
+      cursor:pointer;
+    }
+    .btnPrimary:hover{ opacity:.93; }
+
+    /* Tabs (app) */
+    .tabs{ display:flex; gap:8px; flex-wrap:wrap; }
+    .tab{
+      border:1px solid var(--border);
+      background:#fff;
+      color:var(--text);
+      border-radius:999px;
+      padding:8px 12px;
+      font-weight:900;
+      font-size:13px;
+      cursor:pointer;
+      white-space:nowrap;
+      font-family:inherit;
+    }
+    .tab.active{
+      border-color:#0f172a;
+      background:#0f172a;
+      color:#fff;
+    }
+
+    table{ width:100%; border-collapse:collapse; margin-top:10px; }
+    th, td{ text-align:left; padding:10px 8px; border-bottom:1px solid var(--border); font-size:13px; vertical-align:middle; }
+    th{ color:var(--muted); font-weight:900; font-size:12px; text-transform:uppercase; letter-spacing:.2px; }
+    .typePill{
+      display:inline-flex; align-items:center; padding:5px 10px; border-radius:999px;
+      border:1px solid var(--border); font-weight:900; font-size:12px; background:#fff; white-space:nowrap; text-transform:capitalize;
+    }
+    .typePill.income{ border-color:#bbf7d0; color:var(--green); }
+    .typePill.expense{ border-color:#fecaca; color:var(--red); }
+    .actions{ display:flex; justify-content:flex-end; }
+    .delBtn{
+      padding:8px 10px; border-radius:12px; border:1px solid #fecaca; background:#fff;
+      color:var(--red); font-weight:900; cursor:pointer; white-space:nowrap;
+      font-family:inherit;
+    }
+    .empty{ color:var(--muted); font-weight:800; padding:12px 0; }
+    .hint{ font-size:12px; color:var(--muted); margin-top:8px; line-height:1.35; }
+
+    @media (max-width:640px){
+      table thead{ display:none; }
+      table, tbody, tr, td{ display:block; width:100%; }
+      tr{ border:1px solid var(--border); border-radius:14px; padding:10px; margin-top:10px; background:#fff; }
+      td{ border:0; padding:8px 0; display:flex; justify-content:space-between; gap:10px; }
+      td::before{
+        content:attr(data-label);
+        color:var(--muted);
+        font-weight:900;
+        text-transform:uppercase;
+        letter-spacing:.2px;
+        font-size:11px;
+        flex:0 0 auto;
+      }
+      td.actions{ justify-content:flex-end; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- AUTH VIEW -->
+  <div id="authView">
+    <div class="authShell">
+      <div class="authHero">
+        <div class="authHeroInner">
+          <div class="brand">
+            
+            <div>Expense Tracker</div>
+          </div>
+
+          <div class="heroTitle">Track Income & Expenses in one place</div>
+          <p class="heroSub">Simple dashboard, Nepal rupees (रु), and your data stays private per account.</p>
+
+          <ul class="heroList">
+            <li><div class="check">✓</div><div>Track Expenses and Income</div></li>
+            <li><div class="check">✓</div><div>Income vs Expense comparison chart</div></li>
+            <li><div class="check">✓</div><div>Free For Lifetime</div></li>
+          </ul>
+
+          <div class="mutedSmall">Created By SuJit Thapa</div>
+        </div>
+      </div>
+
+      <div class="authCard">
+        <div class="authTop">
+          <div style="font-weight:900;">Welcome</div>
+          <div class="pill">Login / Signup</div>
+        </div>
+
+        <div class="authTabs">
+          <button id="tabLogin" class="authTabBtn active" type="button">Login</button>
+          <button id="tabSignup" class="authTabBtn" type="button">Create account</button>
+        </div>
+
+        <form id="authForm" class="authForm" novalidate>
+          <div class="field">
+            <label for="authEmail">Email</label>
+            <input id="authEmail" class="input" type="email" placeholder="you@example.com" autocomplete="email" required />
+          </div>
+
+          <div class="field">
+            <label for="authPass">Password</label>
+            <div class="passWrap">
+              <input id="authPass" class="input" type="password" placeholder="Minimum 6 characters" minlength="6" autocomplete="current-password" required />
+              <button id="togglePass" class="passToggle" type="button">Show</button>
+            </div>
+          </div>
+
+          <button id="authSubmit" class="authPrimary" type="submit">Login</button>
+
+          <div class="authFooterRow">
+            <button id="authDemo" class="linkBtn" type="button">Fill demo credentials</button>
+            <span class="pill" style="padding:6px 10px;">Secure</span>
+          </div>
+
+          <div id="authMsg" class="authMsg"></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP VIEW -->
+  <div id="appView">
+    <div class="wrap">
+      <div class="topbar">
+        <h1 class="appTitle">Expense & Income Tracker</h1>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <div id="syncBadge" class="badge">Loading…</div>
+          <button id="logoutBtn" class="btnSmall" type="button">Logout</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h2>Dashboard</h2>
+
+          <div class="stats">
+            <div class="stat">
+              <div class="label">Total Income</div>
+              <div id="totalIncome" class="value green">रु 0</div>
+            </div>
+            <div class="stat">
+              <div class="label">Total Expenses</div>
+              <div id="totalExpense" class="value red">रु 0</div>
+            </div>
+            <div class="stat">
+              <div class="label">Net</div>
+              <div id="netAmount" class="value blue">रु 0</div>
+            </div>
+          </div>
+
+          <div class="chartWrap">
+            <canvas id="compareChart"></canvas>
+          </div>
+
+          <div class="hint">Cloud sync enabled (Firebase).</div>
+        </div>
+
+        <div class="card">
+          <h2>Add</h2>
+
+          <form id="txForm">
+            <div>
+              <label for="type">Type</label>
+              <select id="type" required>
+                <option value="expense">Expense</option>
+                <option value="income">Income</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="name">Name</label>
+              <input id="name" placeholder="e.g. Rent / Salary" maxlength="60" required />
+            </div>
+
+            <div>
+              <label for="amount">Amount (रु)</label>
+              <input id="amount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="e.g. 5000" required />
+            </div>
+
+            <div>
+              <label for="date">Date</label>
+              <input id="date" type="date" required />
+            </div>
+
+            <div style="grid-column: 1 / -1;">
+              <button class="btnPrimary" type="submit">Add Transaction</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:center;">
+          <div>
+            <h2 style="margin-bottom:6px;">Transactions</h2>
+            <div class="hint" style="margin-top:0;">Newest first • Tabs filter the list</div>
+          </div>
+
+          <div class="tabs" role="tablist" aria-label="Transaction filters">
+            <button class="tab active" data-tab="all" type="button">All</button>
+            <button class="tab" data-tab="expense" type="button">Expenses</button>
+            <button class="tab" data-tab="income" type="button">Income</button>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th><th>Type</th><th>Name</th><th>Amount</th><th style="text-align:right;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="txTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase (compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyB7lMF-PWP__fHlF2M2jfzfWEGLrcEAGz0",
+      authDomain: "expenses-e323c.firebaseapp.com",
+      projectId: "expenses-e323c",
+      storageBucket: "expenses-e323c.firebasestorage.app",
+      messagingSenderId: "394055246010",
+      appId: "1:394055246010:web:cd4ed2ca6559a639b36283"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    // Helpers
+    const numFmt = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2, minimumFractionDigits: 0 });
+    const npr = (amount) => "रु " + numFmt.format(Math.round((amount + Number.EPSILON) * 100) / 100);
+    const cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;
+    const todayISO = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    };
+    const escapeHtml = (str) => String(str).replace(/[&<>"']/g, (c) => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+    }[c]));
+
+    function friendlyAuthError(err){
+      const code = err?.code || "";
+      if (code === "auth/unauthorized-domain")
+        return "Domain not authorized. Add it in Firebase → Auth → Settings → Authorized domains.";
+      if (code === "auth/invalid-email") return "Please enter a valid email address.";
+      if (code === "auth/email-already-in-use") return "Email already registered. Try Login.";
+      if (code === "auth/weak-password") return "Password too weak. Use at least 6 characters.";
+      if (code === "auth/user-not-found" || code === "auth/wrong-password" || code === "auth/invalid-credential")
+        return "Invalid email or password.";
+      return err?.message || "Something went wrong.";
+    }
+
+    // Elements
+    const authView = document.getElementById("authView");
+    const appView  = document.getElementById("appView");
+
+    const tabLogin = document.getElementById("tabLogin");
+    const tabSignup = document.getElementById("tabSignup");
+    const authForm = document.getElementById("authForm");
+    const authEmail = document.getElementById("authEmail");
+    const authPass = document.getElementById("authPass");
+    const authSubmit = document.getElementById("authSubmit");
+    const authMsg = document.getElementById("authMsg");
+    const authDemo = document.getElementById("authDemo");
+    const togglePass = document.getElementById("togglePass");
+
+    const syncBadge = document.getElementById("syncBadge");
+    const logoutBtn = document.getElementById("logoutBtn");
+
+    const txForm = document.getElementById("txForm");
+    const typeEl = document.getElementById("type");
+    const nameEl = document.getElementById("name");
+    const amountEl = document.getElementById("amount");
+    const dateEl = document.getElementById("date");
+    dateEl.value = todayISO();
+
+    const txTable = document.getElementById("txTable");
+    const totalIncomeEl = document.getElementById("totalIncome");
+    const totalExpenseEl = document.getElementById("totalExpense");
+    const netAmountEl = document.getElementById("netAmount");
+
+    const tabBtns = Array.from(document.querySelectorAll("#appView .tab[data-tab]"));
+    let activeTab = "all";
+
+    // Chart
+    const compareChart = new Chart(document.getElementById("compareChart"), {
+      type: "bar",
+      data: { labels: ["Income", "Expenses"], datasets: [{ label: "Total", data: [0,0], borderWidth: 1 }] },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display:false }, tooltip: { callbacks: { label: (ctx) => npr(ctx.parsed.y || 0) } } },
+        scales: { y: { ticks: { callback: (v) => npr(v).replace("रु ","") } } }
+      }
+    });
+
+    // Auth UI
+    let authMode = "login";
+    function showApp(isLoggedIn){
+      authView.style.display = isLoggedIn ? "none" : "flex";
+      appView.style.display  = isLoggedIn ? "block" : "none";
+    }
+    function setAuthMsg(type, text){
+      if (!text){
+        authMsg.style.display = "none";
+        authMsg.textContent = "";
+        authMsg.className = "authMsg";
+        return;
+      }
+      authMsg.style.display = "block";
+      authMsg.textContent = text;
+      authMsg.className = "authMsg " + (type === "ok" ? "ok" : "error");
+    }
+    function setAuthMode(mode){
+      authMode = mode;
+      tabLogin.classList.toggle("active", mode === "login");
+      tabSignup.classList.toggle("active", mode === "signup");
+      authSubmit.textContent = mode === "login" ? "Login" : "Create Account";
+      setAuthMsg("", "");
+    }
+
+    tabLogin.addEventListener("click", () => setAuthMode("login"));
+    tabSignup.addEventListener("click", () => setAuthMode("signup"));
+
+    togglePass.addEventListener("click", () => {
+      const hidden = authPass.type === "password";
+      authPass.type = hidden ? "text" : "password";
+      togglePass.textContent = hidden ? "Hide" : "Show";
+    });
+
+    authDemo.addEventListener("click", () => {
+      authEmail.value = "demo@example.com";
+      authPass.value = "demo1234";
+      setAuthMsg("ok", "Demo filled. If it doesn’t exist, click Create account.");
+    });
+
+    // Firestore per-user
+    let uid = null;
+    let txs = [];
+    const txCol = () => db.collection("users").doc(uid).collection("transactions");
+
+    async function loadFromCloud(){
+      const snap = await txCol().orderBy("date", "desc").get();
+      txs = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .filter(t => (t.type === "income" || t.type === "expense") && typeof t.amount === "number" && typeof t.name === "string" && typeof t.date === "string");
+    }
+
+    async function addToCloud(tx){
+      const ref = await txCol().add(tx);
+      txs.unshift({ id: ref.id, ...tx });
+    }
+
+    async function deleteFromCloud(id){
+      await txCol().doc(id).delete();
+      txs = txs.filter(t => t.id !== id);
+    }
+
+    // Render
+    function calcTotals(list){
+      const income = list.filter(t => t.type === "income").reduce((s,t) => s + t.amount, 0);
+      const expense = list.filter(t => t.type === "expense").reduce((s,t) => s + t.amount, 0);
+      return { income, expense, net: income - expense };
+    }
+    function getFiltered(){
+      if (activeTab === "income") return txs.filter(t => t.type === "income");
+      if (activeTab === "expense") return txs.filter(t => t.type === "expense");
+      return txs;
+    }
+    function render(){
+      const totalsAll = calcTotals(txs);
+      totalIncomeEl.textContent = npr(totalsAll.income);
+      totalExpenseEl.textContent = npr(totalsAll.expense);
+      netAmountEl.textContent = npr(totalsAll.net);
+
+      compareChart.data.datasets[0].data = [totalsAll.income, totalsAll.expense];
+      compareChart.update();
+
+      const filtered = getFiltered().slice().sort((a,b) => b.date.localeCompare(a.date));
+      txTable.innerHTML = "";
+
+      if (!filtered.length){
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td colspan="5" class="empty">No ${activeTab === "all" ? "" : activeTab + " "}transactions yet.</td>`;
+        txTable.appendChild(tr);
+        return;
+      }
+
+      for (const t of filtered){
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td data-label="Date">${t.date}</td>
+          <td data-label="Type"><span class="typePill ${t.type}">${cap(t.type)}</span></td>
+          <td data-label="Name">${escapeHtml(t.name)}</td>
+          <td data-label="Amount">${npr(t.amount)}</td>
+          <td class="actions" data-label="Action"><button class="delBtn" data-del="${t.id}" type="button">Delete</button></td>
+        `;
+        txTable.appendChild(tr);
+      }
+    }
+
+    // Auth state gate
+    auth.onAuthStateChanged(async (user) => {
+      if (!user){
+        uid = null; txs = [];
+        showApp(false);
+        return;
+      }
+      uid = user.uid;
+      showApp(true);
+      syncBadge.textContent = "Loading…";
+      await loadFromCloud();
+      syncBadge.textContent = "Cloud sync: ON";
+      render();
+    });
+
+    // Login / Signup
+    authForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = authEmail.value.trim();
+      const pass = authPass.value;
+
+      setAuthMsg("", "");
+      authSubmit.disabled = true;
+      authSubmit.textContent = authMode === "login" ? "Logging in…" : "Creating…";
+
+      try{
+        if (authMode === "signup"){
+          await auth.createUserWithEmailAndPassword(email, pass);
+          setAuthMsg("ok", "Account created! Logging you in…");
+        } else {
+          await auth.signInWithEmailAndPassword(email, pass);
+        }
+      } catch (err){
+        setAuthMsg("error", friendlyAuthError(err));
+      } finally {
+        authSubmit.disabled = false;
+        authSubmit.textContent = authMode === "login" ? "Login" : "Create Account";
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      await auth.signOut();
+    });
+
+    // App events
+    txForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const type = typeEl.value;
+      const name = nameEl.value.trim();
+      const amount = Number(amountEl.value);
+      const date = dateEl.value;
+
+      if (!name) return alert("Please enter a name.");
+      if (!Number.isFinite(amount) || amount <= 0) return alert("Please enter a valid amount.");
+      if (!date) return alert("Please select a date.");
+
+      syncBadge.textContent = "Saving…";
+      await addToCloud({ type, name, amount: Math.round(amount * 100)/100, date });
+      syncBadge.textContent = "Cloud sync: ON";
+
+      nameEl.value = "";
+      amountEl.value = "";
+      dateEl.value = todayISO();
+      typeEl.value = "expense";
+      render();
+    });
+
+    txTable.addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-del]");
+      if (!btn) return;
+      syncBadge.textContent = "Deleting…";
+      await deleteFromCloud(btn.getAttribute("data-del"));
+      syncBadge.textContent = "Cloud sync: ON";
+      render();
+    });
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeTab = btn.dataset.tab;
+        tabBtns.forEach(b => b.classList.toggle("active", b.dataset.tab === activeTab));
+        render();
+      });
+    });
+
+    // Initial state
+    setAuthMode("login");
+    showApp(false);
+  </script>
+</body>
+</html>
